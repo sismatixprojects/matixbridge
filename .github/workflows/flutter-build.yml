@@ -228,6 +228,14 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Provide unzip
+        # 2026-12-11: the Windows runner image's Git Bash no longer has unzip. subosito's setup.sh then
+        # downloads Flutter, fails to unpack it and still reports success, and the next step finds no flutter.
+        shell: bash
+        run: |
+          command -v unzip || choco install unzip -y --no-progress
+          command -v unzip || { echo "::error::unzip still missing"; exit 1; }
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.

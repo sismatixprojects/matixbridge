@@ -1,0 +1,39 @@
+[Unit]
+Description=MatixBridge sign-in gate (WebSocket, in front of hbbs/hbbr)
+After=network.target matixbridge-lockdown.service matix-kg-hbbs.service matix-kg-hbbr.service
+Requires=matixbridge-lockdown.service
+[Service]
+User=matixkg
+Group=matixkg
+ExecStart=/usr/bin/node /opt/matix-kg/gate/gate.mjs
+Environment=GATE_HOST=127.0.0.1
+Environment=GATE_PORT=21120
+Environment=GATE_ID_UPSTREAM=127.0.0.1:21118
+Environment=GATE_RELAY_UPSTREAM=127.0.0.1:21119
+Environment=GATE_AUTH_URL=http://127.0.0.1:3001/api/v1/matixbridge/me
+Environment=GATE_ORIGINS=https://agents.matix.one
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+[Install]
+WantedBy=multi-user.target
