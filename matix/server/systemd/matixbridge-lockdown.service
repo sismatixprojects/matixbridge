@@ -1,0 +1,11 @@
+[Unit]
+Description=MatixBridge: loopback access to the ID/relay ports for the matixkg user only
+After=network-pre.target ufw.service
+Before=matix-kg-hbbr.service matix-kg-hbbs.service matixbridge-gate.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Installed from matix/server/systemd/matixbridge-lockdown.sh
+ExecStart=/usr/local/sbin/matixbridge-lockdown
+[Install]
+WantedBy=multi-user.target

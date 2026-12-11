@@ -1,0 +1,38 @@
+[Unit]
+Description=MatixBridge relay server (hbbr)
+After=network-online.target matixbridge-lockdown.service
+Wants=network-online.target
+Requires=matixbridge-lockdown.service
+[Service]
+User=matixkg
+Group=matixkg
+WorkingDirectory=/var/lib/matix-kg
+ExecStart=/opt/matix-kg/bin/hbbr -k _
+Restart=always
+RestartSec=3
+LimitNOFILE=1048576
+ReadWritePaths=/var/lib/matix-kg
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+[Install]
+WantedBy=multi-user.target

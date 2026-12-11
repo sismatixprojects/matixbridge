@@ -16,7 +16,7 @@ It is built on RustDesk (AGPL-3.0). The fork adds three things and leaves upstre
 ```
 agent's browser ──wss──► agents.matix.one/bridge/ws (Cloudflare ► Apache ► sign-in gate) ──► hbbs :21118 / hbbr :21119
                                                                           ▲            ▲
-customer's MatixBridge app ──tcp/udp 21115-21117──► kg-id.matix.one (DNS only) ┘            │
+customer's MatixBridge app ──tcp/udp 21115-21117──► bridge-id.matix.one (DNS only) ┘            │
                         └──────────────── relayed session (always, for web) ─────────────┘
 ```
 
@@ -116,26 +116,38 @@ Since v0.5 only signed-in Matix staff can start a session. Three parts, the firs
 Known limit: anyone with a shell on the server can reach 127.0.0.1:21118 directly, which bypasses
 the gate. 21118/21119 must stay closed in the firewall.
 
-## Production (since 2026-11-12)
+## Production (since 2026-12-11, on 18.184.71.118)
 
-- **Web client:** https://agents.matix.one/bridge/ (since 2026-11-13; it was bridge.matix.one/web/ before).
-  - The files are in `/opt/matix-kg/web`, outside the portal's public_html, so portal deploys never touch them.
-  - Apache serves them, and proxies `/bridge/ws/*` to the gate, through
-    `matix/server/apache-agents.conf` (agentsmatix userdata include `matixbridge.conf`).
-  - `bridge.matix.one` and `kg.matix.one` (cPanel account kgmatix) only redirect there
-    (`matix/server/apache.conf`), and proxy no WebSockets.
+Moved from the old cPanel box 72.52.136.5, which is being shut down. The server key was rotated, so apps
+before v0.10 cannot connect: they show the update screen.
+
+- **Web client:** https://agents.matix.one/bridge/.
+  - nginx serves `/opt/matix-kg/web` (owned by root) and proxies `/bridge/ws/id` and `/bridge/ws/relay` to the gate.
+  - The nginx config is in the agents.matix.one repo: `deployment/new-server/nginx-agents-helpdesk.conf`.
   - Same origin as the portal: no CORS, and signing out of the portal signs out of MatixBridge too.
-- **ID/relay server:** systemd units `matix-kg-hbbs` and `matix-kg-hbbr` on 72.52.136.5 (US). Data is in
-  `/var/lib/matix-kg`, and the public key is `0sY5K0X3HCRHqb4wfySRcEk1zJTzUmeeW5n3UUMLL9c=`.
-  - CSF opens TCP 21115:21117 and UDP 21116. Ports 21118/21119 are reachable only through Apache.
-  - The customer app reaches the server by IP. Moving hosts means rebuilding the apps, or using a DNS-only name.
+  - `bridge.matix.one` and `kg.matix.one` were redirects on the old box.
+- **ID/relay server:** `matix-kg-hbbs` (`-r 18.184.71.118:21117 -k _`) and `matix-kg-hbbr`.
+  - Data and key are in `/var/lib/matix-kg` (mode 700, user `matixkg`). The public key is `aRBiHm+KgAoFzHfyzwbWV1B1UH11N4Kf6buLOWz9y5M=`.
+  - The apps reach the server as `bridge-id.matix.one`, a **DNS-only** A record (repository variable `MATIX_KG_HOST`).
+    A later move needs only the record changed, not a rebuild. The key stays the same if `/var/lib/matix-kg` moves with it.
+  - The units are in `matix/server/systemd/`. All three run as `matixkg`, with no capabilities, a strict
+    read-only filesystem and no namespaces.
+- **Firewall:**
+  - ufw and the AWS security group open TCP 21115–21117 and UDP 21116.
+  - 21118/21119 are closed to the internet.
+  - `matixbridge-lockdown` (iptables owner match, re-applied at boot) lets **only the `matixkg` user** reach 21114–21119
+    over loopback. This matters because:
+    - hbbr takes a loopback TCP connection as its admin console;
+    - 21118/21119 trust `X-Real-IP`;
+    - other services on the host (agents-backend, the linker) share its network.
+  - Checked from inside agents-backend: all five ports refuse, on 127.0.0.1 and on the private IP.
 - **Agents-only parts:**
-  - Patched hbbs: `/opt/matix-kg/bin/hbbs`. The release binary is kept as `hbbs.release-1.1.16`.
-  - Gate: `/opt/matix-kg/gate/gate.mjs` plus `/etc/systemd/system/matixbridge-gate.service`.
-  - Deploy order: gate, then the web client at /bridge/ and its Apache include, then the
-    bridge.matix.one redirect, then hbbs.
-- **Update the web client:** `npm run build`, then put the production `config.json` into `dist/`, then
-  `rsync -a --delete dist/ root@72.52.136.5:/opt/matix-kg/web/` (port 522).
+  - Patched hbbs: `/opt/matix-kg/bin/hbbs`, the same binary as on the old box (sha256 `f2f7d97b…`).
+  - Gate: `/opt/matix-kg/gate/gate.mjs`. It checks the sign-in against the agents backend on `127.0.0.1:3001`.
+- **Update the web client:**
+  1. `npm run build`.
+  2. Put the production `config.json` into `dist/`.
+  3. Copy `dist/` to the server and replace `/opt/matix-kg/web` with it, as root (`root:root`, files 644).
 - **Forced update:** each app from v0.7 knows its build (`matixbridge-v0.7` → 7, `v1.2` → 102; set by
   `apply.sh` from the release tag). `"minAppBuild"` in the production `/opt/matix-kg/web/config.json`
   is the oldest build allowed. An older app shows only a «يجب تحديث / Update now» screen, which opens
@@ -149,9 +161,9 @@ the gate. 21118/21119 must stay closed in the firewall.
    are always relayed (a Gulf region suits Egypt).
 2. **DNS (Cloudflare).**
    - The web host (here agents.matix.one): proxied (orange). Carries the web client and its WebSockets.
-   - `kg-id.matix.one`: **DNS only (grey)**. Cloudflare does not carry ports 21115–21117 or UDP.
-3. **Install.** On the server, run `sudo ./install.sh kg-id.matix.one`. It installs
-   `hbbs`/`hbbr` as systemd services and prints the public key.
+   - `bridge-id.matix.one`: **DNS only (grey)**. Cloudflare does not carry ports 21115–21117 or UDP.
+3. **Install.** On the server, run `sudo ./install.sh bridge-id.matix.one`, which installs
+   `hbbs`/`hbbr` as systemd services and prints the public key. Then install `systemd/`: the hardened units and the loopback lockdown.
 4. **Firewall.**
    - Open TCP 21115–21117 and UDP 21116.
    - **Keep 21118–21119 closed** to the internet. Only the local proxy may reach them, because
