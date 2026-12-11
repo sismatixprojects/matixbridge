@@ -135,7 +135,7 @@ before v0.10 cannot connect: they show the update screen.
 - **Firewall:**
   - ufw and the AWS security group open TCP 21115–21117 and UDP 21116.
   - 21118/21119 are closed to the internet.
-  - `matixbridge-lockdown` (iptables owner match, re-applied at boot) lets **only the `matixkg` user** reach 21114–21119
+  - `matixbridge-lockdown` (iptables owner match, applied at boot and again every 5 minutes by `matixbridge-lockdown.timer`, so a firewall flush cannot leave it off; not yet tested across a real reboot) lets **only the `matixkg` user** reach 21114–21119
     over loopback. This matters because:
     - hbbr takes a loopback TCP connection as its admin console;
     - 21118/21119 trust `X-Real-IP`;

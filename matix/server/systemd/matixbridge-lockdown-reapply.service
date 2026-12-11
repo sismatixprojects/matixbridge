@@ -1,0 +1,5 @@
+[Unit]
+Description=Re-apply the MatixBridge loopback lockdown
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/matixbridge-lockdown

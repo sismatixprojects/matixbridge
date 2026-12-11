@@ -1,0 +1,8 @@
+[Unit]
+Description=Re-apply the MatixBridge loopback lockdown (in case a firewall reload or flush removed it)
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Unit=matixbridge-lockdown-reapply.service
+[Install]
+WantedBy=timers.target
