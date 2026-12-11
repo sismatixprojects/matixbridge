@@ -126,7 +126,7 @@ before v0.10 cannot connect: they show the update screen.
   - The nginx config is in the agents.matix.one repo: `deployment/new-server/nginx-agents-helpdesk.conf`.
   - Same origin as the portal: no CORS, and signing out of the portal signs out of MatixBridge too.
   - `bridge.matix.one` and `kg.matix.one` were redirects on the old box.
-- **ID/relay server:** `matix-kg-hbbs` (`-r 18.184.71.118:21117 -k _`) and `matix-kg-hbbr`.
+- **ID/relay server:** `matix-kg-hbbs` (`-r bridge-id.matix.one:21117 -k _`) and `matix-kg-hbbr`.
   - Data and key are in `/var/lib/matix-kg` (mode 700, user `matixkg`). The public key is `aRBiHm+KgAoFzHfyzwbWV1B1UH11N4Kf6buLOWz9y5M=`.
   - The apps reach the server as `bridge-id.matix.one`, a **DNS-only** A record (repository variable `MATIX_KG_HOST`).
     A later move needs only the record changed, not a rebuild. The key stays the same if `/var/lib/matix-kg` moves with it.
